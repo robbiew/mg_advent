@@ -29,7 +29,8 @@ Use -path for BBS play or -local for a local session.
       Override the detected height. Normally the door measures it.
 
   -noice
-      Don't send the blink/iCE colour mode sequence
+      Leave terminal blink/iCE modes alone. By default, SyncTERM/CTerm
+      modes are saved at entry, set for blinking art, and restored at exit.
 
   -slide <duration>
       Slideshow speed, e.g. 5s (default 8s)

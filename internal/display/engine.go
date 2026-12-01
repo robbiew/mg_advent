@@ -26,9 +26,11 @@ const (
 	EraseLine   = Esc + "K"
 	HideCursor  = Esc + "?25l"
 	ShowCursor  = Esc + "?25h"
-	// BlinkMode makes SGR 5 blink instead of selecting a bright background
-	// (CTerm/SyncTERM DECRST 33, the terminal default). The art uses blink.
-	BlinkMode = Esc + "?33l"
+	// CTerm modes 33, 34 and 35 redirect or suppress the blink attribute.
+	// Save and restore only those modes so the BBS gets its settings back.
+	saveBlinkModes    = Esc + "?33;34;35s"
+	BlinkMode         = Esc + "?33;34;35l"
+	restoreBlinkModes = Esc + "?33;34;35u"
 )
 
 const (
@@ -346,12 +348,18 @@ func (de *DisplayEngine) ShowCursor() {
 	de.flush()
 }
 
-// EnableBlinkMode makes blinking art blink rather than show bright
-// backgrounds. That is the terminal default, so nothing needs restoring at
-// exit. Skipped with NoIce for terminals that mishandle the sequence.
+// EnableBlinkMode saves the caller's CTerm modes and enables blinking art.
 func (de *DisplayEngine) EnableBlinkMode() {
 	if !de.config.NoIce {
-		de.out.WriteString(BlinkMode)
+		de.out.WriteString(saveBlinkModes + BlinkMode)
+		de.flush()
+	}
+}
+
+// RestoreBlinkMode returns the caller's blink and iCE settings to the BBS.
+func (de *DisplayEngine) RestoreBlinkMode() {
+	if !de.config.NoIce {
+		de.out.WriteString(restoreBlinkModes)
 		de.flush()
 	}
 }
