@@ -17,7 +17,7 @@ import (
 // helpLines is the '?' screen. Keep it to 75 columns.
 var helpLines = []string{
 	"Welcome   Enter or Right   open the calendar (today's door in December)",
-	"          1-9              pick a year (1 = oldest)",
+	"          1-9              pick a year (press it again to open)",
 	"          [ ]  PgUp PgDn   previous / next year",
 	"          I  M             info file, member list",
 	"",
@@ -241,6 +241,9 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 		case ch >= '1' && ch <= '9':
 			if s, err := d.nav.SelectYearByIndex(int(ch-'0'), d.state); err == nil {
 				slog.Info("year selected", "year", s.CurrentYear)
+				if d.state.Screen == navigation.ScreenWelcome && s.CurrentYear == d.state.CurrentYear {
+					s = d.nav.Navigate(navigation.DirRight, s)
+				}
 				d.state = s
 			}
 			return false

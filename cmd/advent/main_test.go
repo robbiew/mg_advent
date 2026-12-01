@@ -418,6 +418,15 @@ func TestDigestYearMenusOpenHistoricalCalendar(t *testing.T) {
 	}
 }
 
+func TestSelectedYearKeyOpensTodaysArt(t *testing.T) {
+	out := runDoorProcess(t, "4a", "-local", "-nodetect", "-debug-date=2026-12-13")
+	if !bytes.Contains(out, []byte("[4] 2026 (selected)")) ||
+		!bytes.Contains(out, []byte("2026/13_DEC26.ANS")) ||
+		!bytes.Contains(out, []byte("RANDERS")) {
+		t.Fatal("pressing 4 on the 2026 welcome screen did not open today's art")
+	}
+}
+
 func TestDigestHeadingDoesNotAddDisplayRows(t *testing.T) {
 	pack, err := artpack.New(embedded.ArtFS, "")
 	if err != nil {
