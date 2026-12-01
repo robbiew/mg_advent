@@ -63,7 +63,7 @@ func TestPlaceholders(t *testing.T) {
 // The shipped art may contain placeholders only for years not yet released.
 func TestShippedSeasonsHaveNoPlaceholders(t *testing.T) {
 	v := NewValidator(embedded.ArtFS, "art")
-	for _, year := range []int{2023, 2024, 2025} {
+	for _, year := range []int{2023, 2024, 2025, 2026} {
 		if p := v.Placeholders(year); len(p) > 0 {
 			t.Errorf("%d contains placeholder art: %v", year, p)
 		}

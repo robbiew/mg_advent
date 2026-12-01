@@ -37,6 +37,11 @@ func ReadCredits(data []byte) (c Credits, ok bool) {
 
 // Credits reads the SAUCE credits of the art file at path.
 func (m *Manager) Credits(path string) (Credits, bool) {
+	if source, ok := m.fs.(interface{ ArtCredits(string) (Credits, bool) }); ok {
+		if credits, found := source.ArtCredits(path); found {
+			return credits, true
+		}
+	}
 	data, err := fs.ReadFile(m.fs, path)
 	if err != nil {
 		return Credits{}, false

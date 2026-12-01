@@ -25,11 +25,11 @@ PLATFORMS=(
 
 # Files to include in all packages
 COMMON_FILES=(
-    "internal/embedded/FILE_ID.ANS"
-    "internal/embedded/FILE_ID.DIZ"
-    "internal/embedded/INFOFILE.ANS"
-    "internal/embedded/LICENSE.TXT"
-    "internal/embedded/MEMBERS.ANS"
+    "internal/embedded/art/2026/FILE_ID.ANS"
+    "internal/embedded/art/2026/FILE_ID.DIZ"
+    "internal/embedded/art/2026/INFOFILE.ANS"
+    "internal/embedded/art/2026/LICENSE.TXT"
+    "internal/embedded/art/2026/MEMBERS.ANS"
     "README.TXT"
 )
 

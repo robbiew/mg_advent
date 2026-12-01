@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ import (
 	gd "github.com/robbiew/godoors"
 
 	"github.com/robbiew/advent/internal/art"
+	"github.com/robbiew/advent/internal/artpack"
 	"github.com/robbiew/advent/internal/display"
 	"github.com/robbiew/advent/internal/embedded"
 	"github.com/robbiew/advent/internal/input"
@@ -31,6 +33,7 @@ var (
 
 var (
 	// Command line flags
+	artPackDir   = flag.String("art-pack", "", "directory containing ADVENTyy-DIGEST.ANS and companion files")
 	localMode    = flag.Bool("local", false, "run in local UTF-8 mode")
 	debugDate    = flag.String("debug-date", "", "pretend today is this date (YYYY-MM-DD)")
 	disableDate  = flag.Bool("debug-disable-date", false, "unlock every installed year and day")
@@ -91,9 +94,14 @@ func setupLogging(path string) (func(), error) {
 // run is the door's body. It returns the process exit code; deferred cleanup
 // (terminal restore, closing the BBS session) runs before main exits.
 func run() int {
-	artManager := art.NewManager(embedded.ArtFS, "art")
-	navigator := navigation.NewNavigator(embedded.ArtFS, "art")
-	validator := validation.NewValidator(embedded.ArtFS, "art")
+	artFS, err := artpack.New(embedded.ArtFS, *artPackDir)
+	if err != nil {
+		slog.Error("unable to load calendar art", "err", err)
+		return 1
+	}
+	artManager := art.NewManager(artFS, "art")
+	navigator := navigation.NewNavigator(artFS, "art")
+	validator := validation.NewValidator(artFS, "art")
 	if err := configureCalendar(navigator, *debugDate, *disableDate); err != nil {
 		slog.Error("invalid date options", "err", err)
 		return 1
@@ -131,7 +139,7 @@ func run() int {
 	width, height := detectTerminalSize(doorInfo != nil, *noDetect)
 	slog.Info("session starting", "user", user.Alias, "node", user.NodeNum, "width", width, "height", height)
 
-	displayEngine := newDisplayEngine(width, height)
+	displayEngine := newDisplayEngine(width, height, artFS)
 	if err := validator.ValidateTerminalSize(width, height); err != nil {
 		slog.Warn("terminal size validation failed; continuing", "err", err)
 	}
@@ -188,7 +196,7 @@ func configureCalendar(navigator *navigation.Navigator, date string, unlockAll b
 	return nil
 }
 
-func newDisplayEngine(width, height int) *display.DisplayEngine {
+func newDisplayEngine(width, height int, artFS fs.FS) *display.DisplayEngine {
 	// BBS mode: raw CP437 bytes. Local mode: CP437 converted to UTF-8.
 	mode := display.ModeCP437Raw
 	if *localMode {
@@ -199,7 +207,7 @@ func newDisplayEngine(width, height int) *display.DisplayEngine {
 		Width:  width,
 		Height: height,
 		NoIce:  *noIce,
-	}, embedded.ArtFS)
+	}, artFS)
 }
 
 // sessionLimit caps the session at the caller's remaining BBS time. TimeLeft

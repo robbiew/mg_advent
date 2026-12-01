@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/robbiew/advent/internal/display"
+	"github.com/robbiew/advent/internal/embedded"
 	gd "github.com/robbiew/godoors"
 	"golang.org/x/text/encoding/charmap"
 )
@@ -114,7 +115,7 @@ func TestGoDoorsUserMetadata(t *testing.T) {
 // it: the engine keeps CP437 and converts to UTF-8 on output.
 func artLine(t *testing.T, path string) []byte {
 	t.Helper()
-	de := newDisplayEngine(80, 25)
+	de := newDisplayEngine(80, 25, embedded.ArtFS)
 	lines, err := de.LoadAnsiLines(path)
 	if err != nil {
 		t.Fatalf("load %s: %v", path, err)
@@ -249,7 +250,7 @@ func TestDoorWithNoTimeLeftReturnsToBBS(t *testing.T) {
 // A new season's art ships before December: it must stay hidden until Dec 1
 // and open as the live season on the day.
 func TestNewSeasonOpensOnDecemberFirst(t *testing.T) {
-	welcome2026 := artLine(t, "art/2026/WELCOME.ANS")
+	welcome2026 := []byte("Mistigris Advent Calendar 2026")
 	before := runDoorProcess(t, "q", "-local", "-nodetect", "-debug-date=2026-11-10")
 	if bytes.Contains(before, welcome2026) {
 		t.Fatal("2026 art was visible in November")
@@ -355,5 +356,30 @@ func TestSlideshowAdvances(t *testing.T) {
 	}
 	if !bytes.Contains(out, door3) {
 		t.Fatal("slideshow did not advance to door 3")
+	}
+}
+
+func TestDigestPackThroughDoor(t *testing.T) {
+	args := []string{"-local", "-nodetect", "-debug-date=2026-12-25"}
+	out := runDoorProcess(t, "\r13\ra", args...)
+	if !bytes.Contains(out, []byte("RANDERS")) {
+		t.Fatal("December 13 credits did not come from MEMBERS.ANS")
+	}
+	const digest = "ADVENT26-DIGEST.ANS"
+	data, err := embedded.ArtFS.ReadFile("art/2026/" + digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	replacement := bytes.Replace(data, []byte("ct&lda"), []byte("NEWART"), 1)
+	if bytes.Equal(data, replacement) {
+		t.Fatal("test marker missing from digest")
+	}
+	if err := os.WriteFile(filepath.Join(dir, digest), replacement, 0600); err != nil {
+		t.Fatal(err)
+	}
+	out = runDoorProcess(t, "\r1\r", append(args, "-art-pack", dir)...)
+	if !bytes.Contains(out, []byte("NEWART")) {
+		t.Fatal("external digest did not reach the renderer")
 	}
 }

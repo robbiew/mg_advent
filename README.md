@@ -19,7 +19,7 @@ mg_advent/
 ├── internal/                # Go packages: art, display, navigation, session, ...
 │   └── embedded/art/        # all art, compiled into the binary
 │       ├── 2023/ 2024/ 2025/    # released seasons
-│       ├── 2026/                # this season (placeholder art until delivered)
+│       ├── 2026/                # this season (digest and companion files)
 │       └── common/              # fallback screens
 ├── tools/mkplaceholders/    # generates placeholder art for a new year
 ├── scripts/                 # build, package and release scripts
@@ -69,6 +69,7 @@ All DOS code and assets are in `dos/`. You need Turbo Pascal 7 or compatible.
 ## Command Line Options
 
 ```text
+-art-pack string       External digest and companion directory
 -path string           door32.sys, or the directory containing it
 -logon                 Logon mode: show today's door during the season, then exit
 -debug-date string     Pretend today is this date (YYYY-MM-DD)
@@ -103,6 +104,23 @@ answer the size probe badly.
   December, otherwise the most recent past season. `NOTYET.ANS` appears only
   if no installed year can be opened yet.
 
+## Replacing the 2026 art
+
+The Go door reads all 25 days from the built-in `ADVENT26-DIGEST.ANS`. For
+updates without rebuilding, launch the door with an external pack directory:
+
+```sh
+./advent -local -art-pack /path/to/ADVENT96beta
+```
+
+For BBS launches, add the same flag alongside `-path`. Keep one
+`ADVENTyy-DIGEST.ANS` in the directory. Replace that file and any changed
+companions, then relaunch the door. Each session loads its pack at startup.
+The digest must contain December 1 through 25 in order. The original
+`MEMBERS.ANS` supplies the artist credits and `INFOFILE.ANS` supplies the
+introduction. The artwork is covered by the Mistigris Computer Art License
+included with the pack.
+
 ## Adding a New Year
 
 The year's art lives in `internal/embedded/art/<year>/`. Start from
@@ -117,7 +135,7 @@ placeholders, then replace them as the pack is delivered:
    This writes `WELCOME.ANS` (the year menu), `COMEBACK.ANS`, `GOODBYE.ANS`,
    `INFOFILE.ANS`, `MEMBERS.ANS` and `01_DEC27.ANS` … `25_DEC27.ANS` (2025
    onward use two-digit days). It never overwrites a file that already
-   exists. 2026 placeholders are already in the repository.
+   exists.
 2. Drop each real file in under the same name. The welcome and come-back
    screens are the year menu: `1` is the oldest year, counting up; `I`, `M`
    and `Q` are info, members and quit. List what is left with
@@ -125,7 +143,7 @@ placeholders, then replace them as the pack is delivered:
 3. Preview with `./advent -local -debug-date=2026-12-03` (as callers see it
    on the 3rd) or `-debug-date=2026-12-25` (the whole season). The new year
    stays hidden from callers until 1 December, so it can ship early.
-4. Release. Update the release-package files in `internal/embedded/`
+4. Release. Update the release-package files in the season’s art directory and point `scripts/package.sh` at them
    (FILE_ID, INFOFILE, MEMBERS, LICENSE) for the new pack, then:
 
    ```bash
