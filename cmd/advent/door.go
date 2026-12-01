@@ -385,7 +385,7 @@ func (d *door) startSlideshow() {
 		return
 	}
 	d.de.ShowMessage("Slideshow", "",
-		fmt.Sprintf("A new door every %s. Any key stops the slideshow.", *slideEvery),
+		fmt.Sprintf("A new day every %s. Any key stops the slideshow.", *slideEvery),
 		"", "Press any key to begin.")
 	if _, _, err := readKey(d.in, d.sess); err != nil {
 		return // the main loop handles closed input or session expiry

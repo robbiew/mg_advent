@@ -351,7 +351,7 @@ func TestJumpToDoorNumber(t *testing.T) {
 func TestSlideshowWaitsForKey(t *testing.T) {
 	door1 := artLine(t, "art/2025/01_DEC25.ANS")
 	out := runDoorProcess(t, "s", "-local", "-nodetect", "-debug-date=2026-07-04")
-	if !bytes.Contains(out, []byte("A new door every 8s. Any key stops the slideshow.")) ||
+	if !bytes.Contains(out, []byte("A new day every 8s. Any key stops the slideshow.")) ||
 		!bytes.Contains(out, []byte("Press any key to begin.")) {
 		t.Fatal("slideshow intro is missing")
 	}
