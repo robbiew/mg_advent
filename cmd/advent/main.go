@@ -41,7 +41,8 @@ var (
 	logonMode    = flag.Bool("logon", false, "logon mode: show today's door during the December season, then exit")
 	showVersion  = flag.Bool("version", false, "show version information")
 	noIce        = flag.Bool("noice", false, "don't send the blink/iCE colour mode sequence")
-	noDetect     = flag.Bool("nodetect", false, "disable terminal size detection (use default 80x25)")
+	noDetect     = flag.Bool("nodetect", false, "disable terminal size detection (defaults to 80x25)")
+	terminalRows = flag.Int("rows", 0, "override terminal row count (0 uses detection)")
 	logFile      = flag.String("log", "", "append a detailed log to this file (default: errors only, to stderr)")
 	slideEvery   = flag.Duration("slide", 8*time.Second, "slideshow: how long each door is shown")
 )
@@ -94,6 +95,10 @@ func setupLogging(path string) (func(), error) {
 // run is the door's body. It returns the process exit code; deferred cleanup
 // (terminal restore, closing the BBS session) runs before main exits.
 func run() int {
+	if *terminalRows != 0 && !plausibleTermSize(80, *terminalRows) {
+		slog.Error("invalid -rows: expected 0 or a row count from 24 to 998")
+		return 1
+	}
 	artFS, err := artpack.New(embedded.ArtFS, *artPackDir)
 	if err != nil {
 		slog.Error("unable to load calendar art", "err", err)
@@ -137,6 +142,9 @@ func run() int {
 
 	user := getUserInfo(*localMode, doorInfo)
 	width, height := detectTerminalSize(doorInfo != nil, *noDetect)
+	if *terminalRows != 0 {
+		height = *terminalRows
+	}
 	slog.Info("session starting", "user", user.Alias, "node", user.NodeNum, "width", width, "height", height)
 
 	displayEngine := newDisplayEngine(width, height, artFS)

@@ -75,7 +75,8 @@ All DOS code and assets are in `dos/`. You need Turbo Pascal 7 or compatible.
 -debug-date string     Pretend today is this date (YYYY-MM-DD)
 -debug-disable-date    Unlock every installed year and day
 -local                 Run locally with UTF-8 art conversion
--nodetect              Use 80x25 without terminal probes
+-nodetect              Skip terminal size probes (defaults to 80x25)
+-rows n                Override terminal height, for example -rows 24
 -noice                 Don't send the blink/iCE colour mode sequence
 -log file              Append a detailed log to this file
 -slide duration        Slideshow speed, e.g. 5s (default 8s)
@@ -90,7 +91,10 @@ Sessions end after 5 minutes without a key, or when the caller's BBS time
 
 If a terminal reports an implausible screen size (narrower than 80 columns or
 shorter than 24 rows) the door uses 80x25. Use `-nodetect` for terminals that
-answer the size probe badly.
+answer the size probe badly. If a BBS reports a 25-row door PTY for a
+24-row caller, set the BBS profile to 24 rows or add `-rows 24` to the door
+command line. The renderer leaves the bottom-right cell empty to prevent
+automatic wrapping from scrolling the artwork.
 
 ## How the Calendar Opens
 

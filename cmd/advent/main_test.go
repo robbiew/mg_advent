@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -464,5 +465,18 @@ func TestEscapeBackAndQuit(t *testing.T) {
 	if bytes.Count(out, []byte("Mistigris Advent Calendar 2026")) != 3 ||
 		!bytes.Contains(log, []byte("user requested exit")) {
 		t.Fatal("Esc did not return from Members and the archive and then quit")
+	}
+}
+
+func TestRowsOverrideProtectsBottomRight(t *testing.T) {
+	out := runDoorProcess(t, "3\r", "-path", dropFile(t), "-nodetect", "-rows", "24", "-debug-date=2026-12-01")
+	lastRow := []byte("\x1b[24;1H")
+	last := bytes.LastIndex(out, lastRow)
+	if last < 0 || bytes.Contains(out, []byte("\x1b[25;1H")) {
+		t.Fatal("the 80x24 override did not bound the art to row 24")
+	}
+	cells := regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`).ReplaceAll(out[last+len(lastRow):], nil)
+	if len(cells) != 79 || bytes.ContainsAny(cells, "\r\n") {
+		t.Fatalf("the last art row must occupy 79 cells without a line break, got %q", cells)
 	}
 }
