@@ -122,7 +122,9 @@ func (d *door) draw() {
 		d.view.render(d.de)
 	} else {
 		d.view = nil
-		if err := d.de.Display(path); err != nil {
+		if (d.state.Screen == navigation.ScreenWelcome || d.state.Screen == navigation.ScreenComeback) && !d.art.HasArt(path) {
+			d.drawYearMenu()
+		} else if err := d.de.Display(path); err != nil {
 			slog.Error("failed to display art", "path", path, "err", err)
 		}
 	}
@@ -136,6 +138,32 @@ func (d *door) draw() {
 	if label != "" {
 		d.de.ShowLabel(label)
 	}
+}
+
+// drawYearMenu provides navigation when a season ships without custom menu art.
+func (d *door) drawYearMenu() {
+	open := "[Enter / Right] Open the calendar"
+	if d.state.Screen == navigation.ScreenComeback {
+		open = "[Left] Return to the last open door"
+	}
+	lines := []string{open, "", "Browse calendars"}
+	for i, year := range d.state.AvailableYears {
+		if i == 9 {
+			break
+		}
+		label := fmt.Sprintf("[%d] %d", i+1, year)
+		if year == d.state.CurrentYear {
+			label += " (selected)"
+		}
+		lines = append(lines, label)
+	}
+	lines = append(lines, "", "[ and ] Previous / next calendar",
+		"[I] Info    [M] Members    [S] Slideshow",
+		"[?] Help    [Q] Back / Quit")
+	if d.state.Screen == navigation.ScreenComeback {
+		lines = append([]string{"Come back tomorrow for the next door.", ""}, lines...)
+	}
+	d.de.ShowMenu(fmt.Sprintf("Mistigris Advent Calendar %d", d.state.CurrentYear), lines)
 }
 
 // redraw repaints the current screen after a panel covered it.

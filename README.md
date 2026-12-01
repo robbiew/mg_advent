@@ -121,6 +121,10 @@ The digest must contain December 1 through 25 in order. The original
 introduction. The artwork is covered by the Mistigris Computer Art License
 included with the pack.
 
+When a pack has no custom welcome or comeback ANSI, the door shows a menu
+with the available seasons, the keys to browse them, and the Info and Members
+commands. In the 2026 menu, press **3** then **Enter** to open the 2025 archive.
+
 ## Adding a New Year
 
 The year's art lives in `internal/embedded/art/<year>/`. Start from

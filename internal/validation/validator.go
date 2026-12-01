@@ -44,11 +44,10 @@ func (v *Validator) ValidateArtFiles(year int) error {
 		return fmt.Errorf("missing required common art files: %v", missingCommon)
 	}
 
+	// Welcome and comeback have built-in menus when art is missing.
 	var missingScreens []string
-	for _, name := range []string{"WELCOME.ANS", "COMEBACK.ANS", "GOODBYE.ANS"} {
-		if !v.exists(path.Join(yearDir, name)) {
-			missingScreens = append(missingScreens, name)
-		}
+	if !v.exists(path.Join(yearDir, "GOODBYE.ANS")) && !v.exists(path.Join(commonDir, "GOODBYE.ANS")) {
+		missingScreens = append(missingScreens, "GOODBYE.ANS")
 	}
 	var missingDays []int
 	for day := 1; day <= 25; day++ {

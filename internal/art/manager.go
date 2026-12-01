@@ -20,6 +20,12 @@ func NewManager(artFS fs.FS, baseDir string) *Manager {
 	return &Manager{baseDir: baseDir, fs: artFS}
 }
 
+// HasArt reports whether the resolved screen has an art file.
+func (m *Manager) HasArt(filePath string) bool {
+	_, err := fs.Stat(m.fs, filePath)
+	return err == nil
+}
+
 // GetPath returns the art file for a screen of year ("welcome", "info",
 // "members", "goodbye", "comeback", "day", "missing" or "notyet"; day is
 // only used for "day"). Year screens prefer the year's own art and fall back

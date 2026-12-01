@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/robbiew/advent/internal/artpack"
 	"github.com/robbiew/advent/internal/display"
 	"github.com/robbiew/advent/internal/embedded"
 	gd "github.com/robbiew/godoors"
@@ -381,5 +382,39 @@ func TestDigestPackThroughDoor(t *testing.T) {
 	out = runDoorProcess(t, "\r1\r", append(args, "-art-pack", dir)...)
 	if !bytes.Contains(out, []byte("NEWART")) {
 		t.Fatal("external digest did not reach the renderer")
+	}
+}
+
+func TestDigestYearMenusOpenHistoricalCalendar(t *testing.T) {
+	args := []string{"-local", "-nodetect", "-debug-date=2026-12-01"}
+	archive := artLine(t, "art/2025/01_DEC25.ANS")
+	for _, keys := range []string{"3\r", "\r\x1b[C3\r"} {
+		out := runDoorProcess(t, keys, args...)
+		if !bytes.Contains(out, []byte("[3] 2025")) ||
+			!bytes.Contains(out, []byte("[Enter / Right]")) ||
+			!bytes.Contains(out, archive) {
+			t.Fatalf("2026 menu did not advertise and open the 2025 archive for %q", keys)
+		}
+		if keys[0] == '\r' && (!bytes.Contains(out, []byte("Come back tomorrow")) ||
+			bytes.Count(out, []byte("[3] 2025")) < 2) {
+			t.Fatal("comeback menu does not list the archives")
+		}
+	}
+}
+
+func TestDigestHeadingDoesNotAddDisplayRows(t *testing.T) {
+	pack, err := artpack.New(embedded.ArtFS, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	de := display.NewDisplayEngine(display.DisplayConfig{Mode: display.ModeCP437Raw, Width: 80, Height: 24}, pack)
+	for _, tc := range []struct{ day, rows int }{{17, 24}, {18, 25}, {24, 25}} {
+		rows, err := de.LoadAnsiLines(fmt.Sprintf("art/2026/%02d_DEC26.ANS", tc.day))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != tc.rows {
+			t.Errorf("December %d displays %d rows, want %d", tc.day, len(rows), tc.rows)
+		}
 	}
 }

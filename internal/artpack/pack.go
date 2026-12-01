@@ -20,9 +20,14 @@ import (
 
 var digestName = regexp.MustCompile(`^ADVENT([0-9]{2})-DIGEST\.ANS$`)
 
-// Work on a Latin-1 projection: Go regexp requires UTF-8, the source is CP437.
-var heading = regexp.MustCompile("\u00da\u00c4Dec ([0-9]{2}) - [^\r\n]*? \u00c4{3,}(?:\u00bf|\r?\n)")
-var sgr = regexp.MustCompile(`\x1b\[[0-9;]*m`)
+const sgrSequence = `\x1b\[[0-9;]*m`
+
+var sgr = regexp.MustCompile(sgrSequence)
+
+// Match separators on a Latin-1 projection so Go regexp can read CP437
+// box bytes. A heading may have its own SGR prefix and line ending.
+var heading = regexp.MustCompile(`(?:` + sgrSequence +
+	`)*\x{DA}\x{C4}Dec ([0-9]{2}) - [^\r\n]*? \x{C4}{3,}(?:\x{BF}(?:\r?\n)?|\r?\n)`)
 
 var member = regexp.MustCompile(`(?m)^ +([0-9]{2})_DEC([0-9]{2}) ANS +([^\r\n]+)`)
 
@@ -132,16 +137,6 @@ func New(base fs.FS, external string) (*FS, error) {
 			}
 		}
 
-		screens := map[string]string{
-			"WELCOME.ANS":  fmt.Sprintf("Mistigris Advent Calendar %d\r\n\r\n25 days of ANSI art.\r\nUse the calendar controls below to explore.\r\nI: Info   M: Members   ?: Help   Q: Quit", year),
-			"COMEBACK.ANS": "Thanks for visiting the Mistigris Advent Calendar!\r\nCome back for the next daily artwork.",
-		}
-		for file, text := range screens {
-			key := path.Join(dir, file)
-			if _, exists := files[key]; !exists {
-				files[key] = []byte("\x1b[0m" + text + "\x1b[0m")
-			}
-		}
 	}
 	// ZIP's standard-library FS provides directory enumeration, Stat, and Open.
 	var buffer bytes.Buffer
@@ -199,7 +194,6 @@ func Parse(raw []byte) ([][]byte, error) {
 		if i+1 < len(matches) {
 			stop = offsets[matches[i+1][0]]
 		}
-		// The malformed heading's line ending belongs to the heading, not the art.
 		art := data[start:stop]
 		if len(bytes.TrimSpace(sgr.ReplaceAll(art, nil))) == 0 {
 			return nil, fmt.Errorf("day %d is empty", day)
