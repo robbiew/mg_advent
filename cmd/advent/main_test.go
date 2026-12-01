@@ -348,15 +348,31 @@ func TestJumpToDoorNumber(t *testing.T) {
 	}
 }
 
+func TestSlideshowWaitsForKey(t *testing.T) {
+	door1 := artLine(t, "art/2025/01_DEC25.ANS")
+	out := runDoorProcess(t, "s", "-local", "-nodetect", "-debug-date=2026-07-04")
+	if !bytes.Contains(out, []byte("A new door every 8s. Any key stops the slideshow.")) ||
+		!bytes.Contains(out, []byte("Press any key to begin.")) {
+		t.Fatal("slideshow intro is missing")
+	}
+	if bytes.Contains(out, door1) {
+		t.Fatal("slideshow opened a door before the caller confirmed")
+	}
+}
+
 func TestSlideshowAdvances(t *testing.T) {
+	door1 := artLine(t, "art/2025/01_DEC25.ANS")
 	door3 := artLine(t, "art/2025/03_DEC25.ANS")
 	out := runDoorScript(t, []string{"-local", "-nodetect", "-debug-date=2026-07-04", "-slide=150ms"},
-		300*time.Millisecond, "s", 900*time.Millisecond, "q", 200*time.Millisecond, "qq")
-	if !bytes.Contains(out, []byte("Slideshow")) {
-		t.Fatal("no slideshow note")
+		300*time.Millisecond, "s", 400*time.Millisecond, " ", 900*time.Millisecond, "q", 200*time.Millisecond, "qq")
+	intro := bytes.Index(out, []byte("Press any key to begin."))
+	first := bytes.Index(out, door1)
+	third := bytes.Index(out, door3)
+	if intro < 0 || first <= intro || third <= first {
+		t.Fatal("expected the intro, door 1 and door 3 in that order")
 	}
-	if !bytes.Contains(out, door3) {
-		t.Fatal("slideshow did not advance to door 3")
+	if bytes.Contains(out[first:], []byte("any key stops")) {
+		t.Fatal("slideshow printed instructions over the art")
 	}
 }
 

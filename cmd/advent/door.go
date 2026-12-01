@@ -83,7 +83,6 @@ func (d *door) run() {
 
 		if d.slideshow {
 			d.slideshow = false // any key stops it
-			d.shown = ""        // redraw without the slideshow note
 			continue
 		}
 		if d.handleKey(ch, key) {
@@ -385,15 +384,18 @@ func (d *door) startSlideshow() {
 	if d.state.MaxDay < 1 {
 		return
 	}
-	d.slideshow = true
-	note := fmt.Sprintf("Slideshow: a new door every %s - any key stops", *slideEvery)
+	d.de.ShowMessage("Slideshow", "",
+		fmt.Sprintf("A new door every %s. Any key stops the slideshow.", *slideEvery),
+		"", "Press any key to begin.")
+	if _, _, err := readKey(d.in, d.sess); err != nil {
+		return // the main loop handles closed input or session expiry
+	}
 	if d.state.Screen != navigation.ScreenDay {
 		d.state.Screen = navigation.ScreenDay
 		d.state.CurrentDay = 1
-		d.label = note
-		return
 	}
-	d.de.ShowLabel(note)
+	d.shown = "" // replace the intro with the starting door
+	d.slideshow = true
 }
 
 func (d *door) nextSlide() {

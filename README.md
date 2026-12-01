@@ -231,7 +231,7 @@ go test -race ./...
 | Welcome | `→` or Enter: open the calendar (today's door in December) · `1`–`9`: pick a year (1 = oldest) · `[` `]` or PgUp/PgDn: previous / next year · `I` info · `M` members · `Q`/Esc: quit |
 | Day | `←` `→`: previous / next door · Home/End: first / last open door · PgUp/PgDn: back / ahead five doors · type `1`–`25`: jump to that door · `↑` `↓`: scroll tall art · `Q`/Esc: back to Welcome |
 | Info, Members | `↑` `↓`, PgUp/PgDn, Home/End: scroll · `Q`/Esc: back |
-| Anywhere | `A`: who made this art (title, artist, group from the file's SAUCE record) · `S`: slideshow through the year's open doors (any key stops) · `?`: key help |
+| Anywhere | `A`: who made this art (title, artist, group from the file's SAUCE record) · `S`: slideshow through the year's open doors (any key to begin or stop) · `?`: key help |
 
 Outside December the welcome screen counts down to the next season's opening.
 
