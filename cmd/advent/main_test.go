@@ -480,3 +480,24 @@ func TestRowsOverrideProtectsBottomRight(t *testing.T) {
 		t.Fatalf("the last art row must occupy 79 cells without a line break, got %q", cells)
 	}
 }
+
+func TestBBSProbesCallerDimensions(t *testing.T) {
+	for _, rows := range []int{24, 25} {
+		t.Run(fmt.Sprint(rows), func(t *testing.T) {
+			logPath := filepath.Join(t.TempDir(), "door.log")
+			// The 2025 archive key arrives while the terminal replies are in flight.
+			keys := fmt.Sprintf("3\x1b[%d;80R\x1b[=67;84;101;114;109;1;316c", rows)
+			out := runDoorProcess(t, keys, "-path", dropFile(t), "-debug-date=2026-12-01", "-log", logPath)
+			if !bytes.Contains(out, []byte("\x1b[6n")) || !bytes.Contains(out, []byte("NAVIGATE")) {
+				t.Fatal("BBS probe did not query the caller and preserve the archive key")
+			}
+			data, err := os.ReadFile(logPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Contains(data, []byte(fmt.Sprintf("width=80 height=%d", rows))) {
+				t.Fatalf("door did not use the caller's dimensions: %s", data)
+			}
+		})
+	}
+}

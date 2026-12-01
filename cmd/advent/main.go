@@ -13,6 +13,7 @@ import (
 	"time"
 
 	gd "github.com/robbiew/godoors"
+	"golang.org/x/term"
 
 	"github.com/robbiew/advent/internal/art"
 	"github.com/robbiew/advent/internal/artpack"
@@ -264,13 +265,18 @@ func detectTerminalSize(bbsMode, noDetect bool) (width, height int) {
 	}
 	if bbsMode {
 		fmt.Fprint(gd.Output(), "\033[2J\033[H\033[12;25HDetecting Your Terminal Size...")
-	}
-	height, width = gd.GetTermSize()
-	if bbsMode {
+		// A BBS may size its PTY from a saved profile. Ask the caller first.
+		rows, cols, ok := gd.ProbeTermSize()
 		gd.ClearScreen()
+		if ok && plausibleTermSize(cols, rows) {
+			return cols, rows
+		}
+		width, height, _ = term.GetSize(int(os.Stdout.Fd()))
+	} else {
+		height, width = gd.GetTermSize()
 	}
 	if !plausibleTermSize(width, height) {
-		slog.Warn("implausible terminal size reported; using 80x25", "width", width, "height", height)
+		slog.Warn("no usable terminal size; using 80x25", "width", width, "height", height)
 		return 80, 25
 	}
 	return width, height

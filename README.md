@@ -89,12 +89,11 @@ door's stderr to the caller's terminal; use `-log` to keep logs off-screen.
 Sessions end after 5 minutes without a key, or when the caller's BBS time
 (from `door32.sys`, at most 2 hours) runs out.
 
-If a terminal reports an implausible screen size (narrower than 80 columns or
-shorter than 24 rows) the door uses 80x25. Use `-nodetect` for terminals that
-answer the size probe badly. If a BBS reports a 25-row door PTY for a
-24-row caller, set the BBS profile to 24 rows or add `-rows 24` to the door
-command line. The renderer leaves the bottom-right cell empty to prevent
-automatic wrapping from scrolling the artwork.
+For BBS sessions, the door asks the caller's terminal for its size. If the
+caller does not send usable dimensions, the door uses the BBS PTY size when
+available, then defaults to 80x25. `-nodetect` skips the query and `-rows` is a
+manual height override. The renderer leaves the bottom-right cell empty to
+prevent automatic wrapping from scrolling the artwork.
 
 ## How the Calendar Opens
 
