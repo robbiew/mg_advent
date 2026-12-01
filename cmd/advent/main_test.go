@@ -249,16 +249,22 @@ func TestDoorWithNoTimeLeftReturnsToBBS(t *testing.T) {
 	}
 }
 
+// welcome2026 identifies a menu line unique to the 2026 welcome art.
+const welcome2026 = "[4] Open 2026 (Enter / Right)"
+
+func stripTestANSI(out []byte) []byte {
+	return regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`).ReplaceAll(out, nil)
+}
+
 // A new season's art ships before December: it must stay hidden until Dec 1
 // and open as the live season on the day.
 func TestNewSeasonOpensOnDecemberFirst(t *testing.T) {
-	welcome2026 := []byte("Mistigris Advent Calendar 2026")
 	before := runDoorProcess(t, "q", "-local", "-nodetect", "-debug-date=2026-11-10")
-	if bytes.Contains(before, welcome2026) {
+	if bytes.Contains(stripTestANSI(before), []byte(welcome2026)) {
 		t.Fatal("2026 art was visible in November")
 	}
 	during := runDoorProcess(t, "q", "-local", "-nodetect", "-debug-date=2026-12-03")
-	if !bytes.Contains(during, welcome2026) {
+	if !bytes.Contains(stripTestANSI(during), []byte(welcome2026)) {
 		t.Fatal("2026 did not open as the live season on Dec 3")
 	}
 }
@@ -407,13 +413,13 @@ func TestDigestYearMenusOpenHistoricalCalendar(t *testing.T) {
 	archive := artLine(t, "art/2025/01_DEC25.ANS")
 	for _, keys := range []string{"3\r", "\r\x1b[C3\r"} {
 		out := runDoorProcess(t, keys, args...)
-		if !bytes.Contains(out, []byte("[3] 2025")) ||
-			!bytes.Contains(out, []byte("[Enter / Right]")) ||
+		if !bytes.Contains(stripTestANSI(out), []byte("[3] 2025")) ||
+			!bytes.Contains(stripTestANSI(out), []byte(welcome2026)) ||
 			!bytes.Contains(out, archive) {
 			t.Fatalf("2026 menu did not advertise and open the 2025 archive for %q", keys)
 		}
 		if keys[0] == '\r' && (!bytes.Contains(out, []byte("Come back tomorrow")) ||
-			bytes.Count(out, []byte("[3] 2025")) < 2) {
+			bytes.Count(stripTestANSI(out), []byte("[3] 2025")) < 2) {
 			t.Fatal("comeback menu does not list the archives")
 		}
 	}
@@ -421,7 +427,7 @@ func TestDigestYearMenusOpenHistoricalCalendar(t *testing.T) {
 
 func TestSelectedYearKeyOpensTodaysArt(t *testing.T) {
 	out := runDoorProcess(t, "4a", "-local", "-nodetect", "-debug-date=2026-12-13")
-	if !bytes.Contains(out, []byte("[4] 2026 (selected)")) ||
+	if !bytes.Contains(stripTestANSI(out), []byte(welcome2026)) ||
 		!bytes.Contains(out, []byte("2026/13_DEC26.ANS")) ||
 		!bytes.Contains(out, []byte("RANDERS")) {
 		t.Fatal("pressing 4 on the 2026 welcome screen did not open today's art")
@@ -449,8 +455,8 @@ func TestEscapeBackAndQuit(t *testing.T) {
 	logPath := filepath.Join(t.TempDir(), "door.log")
 	out := runDoorProcess(t, "m\x1b3\r1\x1b\x1bx",
 		"-local", "-nodetect", "-debug-date=2026-12-01", "-log", logPath)
-	for _, want := range []string{"[Q / Esc] Back / Quit", "Directory of C:", "Go to door: 1_"} {
-		if !bytes.Contains(out, []byte(want)) {
+	for _, want := range []string{"[Q/Esc] Quit", "Directory of C:", "Go to door: 1_"} {
+		if !bytes.Contains(stripTestANSI(out), []byte(want)) {
 			t.Errorf("session did not show %q", want)
 		}
 	}
@@ -462,7 +468,7 @@ func TestEscapeBackAndQuit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Count(out, []byte("Mistigris Advent Calendar 2026")) != 3 ||
+	if bytes.Count(stripTestANSI(out), []byte(welcome2026)) != 3 ||
 		!bytes.Contains(log, []byte("user requested exit")) {
 		t.Fatal("Esc did not return from Members and the archive and then quit")
 	}
@@ -499,5 +505,14 @@ func TestBBSProbesCallerDimensions(t *testing.T) {
 				t.Fatalf("door did not use the caller's dimensions: %s", data)
 			}
 		})
+	}
+}
+
+func Test2026WelcomeArtFitsItsMenuOn24Rows(t *testing.T) {
+	out := stripTestANSI(runDoorProcess(t, "a", "-local", "-nodetect", "-rows", "24", "-debug-date=2026-12-01"))
+	for _, want := range []string{welcome2026, "[Q/Esc] Quit", "[?] Help", "[A] Credits", "[1] 2023", "[2] 2024", "[3] 2025", "[I] Info", "[M] Members", "[S] Slideshow", "The Green Herring"} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Errorf("welcome art did not show %q on a 24-row terminal", want)
+		}
 	}
 }
