@@ -1,6 +1,8 @@
 # MiSTiGRiS Advent Calendar
 
-<img src="images/WELCOME.png" alt="Welcome Screen" width="100%">
+<img src="images/WELCOME.png" alt="2025 MiSTiGRiS welcome screen in SyncTERM" width="100%">
+
+*2025 welcome screen in SyncTERM*
 
 An interactive BBS door program that displays ANSI Christmas art, a new one each day in December. Browse past collections as well. Compatible with all modern BBS systems that support Door32 dropfiles -- Windows and Linux.
 
@@ -40,8 +42,9 @@ mg-advent.exe -path C:\bbs\temp\%1\door32.sys  (Windows: drop file)
 ```
 
 Here `%1` stands for whatever node number or drop-file path your BBS
-substitutes. All art is built into the executable, so the working directory
-doesn't matter.
+substitutes. The executable includes a complete art collection. Use an absolute path
+for `-art-pack` if your BBS launches the door from a different working
+directory.
 
 On Linux, make the binary executable: `chmod +x advent`
 
@@ -100,7 +103,10 @@ prevent automatic wrapping from scrolling the artwork.
 - **Past seasons are open all year.** Every day of every earlier year can be
   browsed at any time, including outside December.
 - **The current year opens one door per day in December**, up to the 25th.
-  Paging past today's door shows `COMEBACK.ANS`.
+  Press **Right Arrow** on the last available day to see **Come Back
+  Tomorrow**. Press **Enter** there to return to that day. The comeback
+  screen appears while there are days still to unlock. Preview mode
+  (`-debug-disable-date`) unlocks the whole calendar.
 - **Future years stay hidden.** A year's art can be installed early; callers
   can't see it until December 1st of that year.
 - The door opens on the newest year that can be viewed: the live season in
@@ -119,16 +125,16 @@ updates without rebuilding, launch the door with an external pack directory:
 For BBS launches, add the same flag alongside `-path`. Keep one
 `ADVENTyy-DIGEST.ANS` in the directory. Replace that file and any changed
 companions, then relaunch the door. Each session loads its pack at startup.
+To override an embedded welcome or comeback screen, place `WELCOME.ANS` or
+`COMEBACK.ANS` beside the digest.
 The digest must contain December 1 through 25 in order. The original
 `MEMBERS.ANS` supplies the artist credits and `INFOFILE.ANS` supplies the
 introduction. The artwork is covered by the Mistigris Computer Art License
 included with the pack.
 
-The 2026 welcome and comeback screens adapt The Green Herring’s 2025 ANSI artwork with
-updated dates and menu keys. When a pack has no custom welcome or comeback
-ANSI, the door shows a menu
-with the available seasons, the keys to browse them, and the Info and Members
-commands. In the 2026 menu, press **3** then **Enter** to open the 2025 archive.
+The 2026 welcome and comeback screens adapt The Green Herring’s 2025 ANSI
+artwork. From the 2026 menu, press **Enter** to open today’s art or press
+**3** then **Enter** to browse the 2025 archive.
 
 ## Adding a New Year
 
@@ -145,15 +151,16 @@ placeholders, then replace them as the pack is delivered:
    `INFOFILE.ANS`, `MEMBERS.ANS` and `01_DEC27.ANS` … `25_DEC27.ANS` (2025
    onward use two-digit days). It never overwrites a file that already
    exists.
-2. Drop each real file in under the same name. The welcome and come-back
-   screens are the year menu: `1` is the oldest year, counting up; `I`, `M`
-   and `Q` are info, members and quit. List what is left with
-   `grep -rla ADVENT-PLACEHOLDER internal/embedded/art` (`-a`: art files look binary to grep).
+2. Replace the individual day files, or add the season’s digest and remove
+   the daily placeholders it replaces. For the welcome and comeback menus,
+   `1` selects the oldest year and higher numbers select newer years.
+   Run `bash scripts/check-placeholders.sh` to find remaining placeholders.
 3. Preview with `./advent -local -debug-date=2026-12-03` (as callers see it
    on the 3rd) or `-debug-date=2026-12-25` (the whole season). The new year
    stays hidden from callers until 1 December, so it can ship early.
-4. Release. Update the release-package files in the season’s art directory and point `scripts/package.sh` at them
-   (FILE_ID, INFOFILE, MEMBERS, LICENSE) for the new pack, then:
+4. Update the release files (FILE_ID, INFOFILE, MEMBERS, LICENSE) in the
+   season’s art directory and point `scripts/package.sh` at them. Build,
+   package, and release:
 
    ```bash
    VERSION=v2.1.0 ./scripts/build.sh && ./scripts/package.sh
@@ -165,8 +172,8 @@ placeholders, then replace them as the pack is delivered:
    For a test build, set `ALLOW_PLACEHOLDERS=1` and publish with `--prerelease`
    (e.g. `v2.1.0-beta.1`), which leaves the "Latest" release alone.
 
-A year missing its own WELCOME/COMEBACK/GOODBYE uses `art/common`, and a
-missing day shows `MISSING.ANS`, so a partly delivered year still runs. The
+If no welcome or comeback ANSI is available, the door draws a menu. It
+can use a shared goodbye screen, and a missing day shows `MISSING.ANS`. The
 full checklist is in [memory-bank/season-runbook.md](memory-bank/season-runbook.md).
 
 ## Building from Source
@@ -214,9 +221,8 @@ Windows 386, using the installed Go toolchain. Windows resources are optional.
 When developing companion GoDoors API changes in a sibling checkout, create an
 ignored local workspace with `go work init . ../godoors`. The module dependency
 is pinned in `go.mod`; no local filesystem replacement is required in that file.
-The companion revision must be published before a fresh clone or CI can download
-it. Until then, use the sibling `codex/mg-advent-integration-api` branch in that
-local workspace.
+Publish new GoDoors revisions before pinning them so fresh clones and CI can
+download them.
 
 ## Testing
 
@@ -233,10 +239,12 @@ go test -race ./...
 
 | Screen | Keys |
 | --- | --- |
-| Welcome | `→` or Enter: open the calendar (today's door in December) · `1`–`9`: pick a year (1 = oldest) · `[` `]` or PgUp/PgDn: previous / next year · `I` info · `M` members · `Q`/Esc: quit |
+| Welcome | `→` or Enter: open the calendar (today's door in December) · `1`–`9`: pick a year (1 = oldest); press the selected year’s number to open it · `[` `]` or PgUp/PgDn: previous / next year · `I` info · `M` members · `Q`/Esc: quit |
+| Come Back Tomorrow | Enter or `←`: return to the last open day · year, Info, Members, and Quit keys work as on Welcome |
 | Day | `←` `→`: previous / next door · Home/End: first / last open door · PgUp/PgDn: back / ahead five doors · type `1`–`25`: jump to that door · `↑` `↓`: scroll tall art · `Q`/Esc: back to Welcome |
 | Info, Members | `↑` `↓`, PgUp/PgDn, Home/End: scroll · `Q`/Esc: back |
-| Anywhere | `A`: who made this art (title, artist, group from the file's SAUCE record) · `S`: slideshow through the year's open doors (any key to begin or stop) · `?`: key help |
+| Credits and help | `A`: art credits from SAUCE or the digest’s Members file · `?`: key help |
+| Slideshow | `S` from a menu or day screen opens the intro. Press any key to begin, then any key to stop. |
 
 Outside December the welcome screen counts down to the next season's opening.
 

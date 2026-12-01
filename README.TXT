@@ -5,11 +5,17 @@ https://github.com/robbiew/mg_advent
 
 COMMAND LINE SWITCHES
 ---------------------
-The Mistigris Advent Calendar BBS Door supports the following command line switches. 
-Only "-path" is required:
-      
+Use -path for BBS play or -local for a local session.
+
   -path <path>
       door32.sys, or the directory containing it
+
+  -local
+      Run locally with UTF-8 output
+
+  -art-pack <directory>
+      Load an external ADVENTyy-DIGEST.ANS and companion files. Replace
+      the pack files and relaunch the door to pick up changes.
 
   -logon
       Logon mode: show today's door (30 seconds or until a key is
@@ -17,7 +23,10 @@ Only "-path" is required:
       without output, so it can stay in your logon event all year.
 
   -nodetect
-      Skip terminal size detection and use 80x25
+      Skip the caller terminal probe. The default is 80x25.
+
+  -rows <count>
+      Override the detected height. Normally the door measures it.
 
   -noice
       Don't send the blink/iCE colour mode sequence
@@ -42,19 +51,24 @@ Only "-path" is required:
 KEYS
 ----
   Welcome   Right arrow / Enter: open the calendar
-            1-9: pick a year (1 = oldest)   [ ] or PgUp/PgDn: prev/next year
+            1-9: pick a year (1 = oldest). Press its number again to open.
+            [ ] or PgUp/PgDn: previous / next year
             I: info file   M: member list   Q / Esc: quit
+  Comeback  Enter / Left: return to the last open day
   Day       Left / Right: previous / next door   Up / Down: scroll tall art
             Home / End: first / last open door   PgUp / PgDn: five doors
             Type 1-25: jump to that door   Q / Esc: back to welcome
-  Anywhere  A: art credits   S: slideshow (any key stops)   ?: key help
+  Anywhere  A: art credits   ?: key help
+  Slideshow S from a menu or day opens the intro. Any key begins or stops.
 
 
 HOW THE CALENDAR OPENS
 ----------------------
 Past years can be browsed in full at any time of year. The current year
 opens one door per day from December 1st to 25th. Years whose season has
-not started yet stay hidden.
+not started yet stay hidden. Press Right on the last open day to see
+Come Back Tomorrow while there are days left to unlock. Use -debug-date
+to preview a particular date or -debug-disable-date to unlock every day.
 
 Sessions end after 5 minutes without a key or when the caller's BBS time
 runs out (at most 2 hours).
