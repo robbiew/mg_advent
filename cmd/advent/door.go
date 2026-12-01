@@ -17,7 +17,7 @@ import (
 // helpLines is the '?' screen. Keep it to 75 columns.
 var helpLines = []string{
 	"Welcome   Enter or Right   open the calendar (today's door in December)",
-	"          1-9              pick a year (1 = oldest)",
+	"          1-9              pick a year (press it again to open)",
 	"          [ ]  PgUp PgDn   previous / next year",
 	"          I  M             info file, member list",
 	"",
@@ -83,7 +83,6 @@ func (d *door) run() {
 
 		if d.slideshow {
 			d.slideshow = false // any key stops it
-			d.shown = ""        // redraw without the slideshow note
 			continue
 		}
 		if d.handleKey(ch, key) {
@@ -122,7 +121,9 @@ func (d *door) draw() {
 		d.view.render(d.de)
 	} else {
 		d.view = nil
-		if err := d.de.Display(path); err != nil {
+		if (d.state.Screen == navigation.ScreenWelcome || d.state.Screen == navigation.ScreenComeback) && !d.art.HasArt(path) {
+			d.drawYearMenu()
+		} else if err := d.de.Display(path); err != nil {
 			slog.Error("failed to display art", "path", path, "err", err)
 		}
 	}
@@ -136,6 +137,32 @@ func (d *door) draw() {
 	if label != "" {
 		d.de.ShowLabel(label)
 	}
+}
+
+// drawYearMenu provides navigation when a season ships without custom menu art.
+func (d *door) drawYearMenu() {
+	open := "[Enter / Right] Open the calendar"
+	if d.state.Screen == navigation.ScreenComeback {
+		open = "[Left] Return to the last open door"
+	}
+	lines := []string{open, "", "Browse calendars"}
+	for i, year := range d.state.AvailableYears {
+		if i == 9 {
+			break
+		}
+		label := fmt.Sprintf("[%d] %d", i+1, year)
+		if year == d.state.CurrentYear {
+			label += " (selected)"
+		}
+		lines = append(lines, label)
+	}
+	lines = append(lines, "", "[ and ] Previous / next calendar",
+		"[I] Info    [M] Members    [S] Slideshow",
+		"[?] Help    [Q / Esc] Back / Quit")
+	if d.state.Screen == navigation.ScreenComeback {
+		lines = append([]string{"Come back tomorrow for the next door.", ""}, lines...)
+	}
+	d.de.ShowMenu(fmt.Sprintf("Mistigris Advent Calendar %d", d.state.CurrentYear), lines)
 }
 
 // redraw repaints the current screen after a panel covered it.
@@ -162,6 +189,9 @@ func (d *door) countdown() string {
 
 // handleKey acts on one key and reports whether the caller is leaving.
 func (d *door) handleKey(ch rune, key input.Key) bool {
+	if key == input.KeyEsc {
+		ch, key = 'q', input.KeyUnknown
+	}
 	if d.handleDayEntry(ch, key) {
 		return false
 	}
@@ -186,7 +216,7 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 
 	onYearMenu := d.state.Screen == navigation.ScreenWelcome || d.state.Screen == navigation.ScreenComeback
 
-	if ch == 'q' || ch == 'Q' || key == input.KeyEsc {
+	if ch == 'q' || ch == 'Q' {
 		latestYear := d.state.AvailableYears[len(d.state.AvailableYears)-1]
 		switch {
 		case onYearMenu && d.state.CurrentYear == latestYear:
@@ -211,6 +241,9 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 		case ch >= '1' && ch <= '9':
 			if s, err := d.nav.SelectYearByIndex(int(ch-'0'), d.state); err == nil {
 				slog.Info("year selected", "year", s.CurrentYear)
+				if d.state.Screen == navigation.ScreenWelcome && s.CurrentYear == d.state.CurrentYear {
+					s = d.nav.Navigate(navigation.DirRight, s)
+				}
 				d.state = s
 			}
 			return false
@@ -244,8 +277,11 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 	var direction navigation.Direction
 	switch key {
 	case input.KeyEnter:
-		if onYearMenu {
-			direction = navigation.DirRight // RETURN opens the calendar like arrow right
+		switch d.state.Screen {
+		case navigation.ScreenWelcome:
+			direction = navigation.DirRight // open the calendar
+		case navigation.ScreenComeback:
+			direction = navigation.DirLeft // return to the last open day
 		}
 	case input.KeyArrowRight:
 		direction = navigation.DirRight
@@ -268,8 +304,8 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 
 // handleDayEntry collects a door number typed on a day screen and reports
 // whether it used the key. One digit 3-9, or any two digits, jump at once;
-// 1, 2 or 0 wait for a second digit or Enter. Esc cancels; any other key
-// cancels and is then handled as usual.
+// 1, 2 or 0 wait for a second digit or Enter. Other keys cancel the entry
+// and are then handled as usual.
 func (d *door) handleDayEntry(ch rune, key input.Key) bool {
 	if d.state.Screen != navigation.ScreenDay {
 		d.entry = ""
@@ -300,7 +336,7 @@ func (d *door) handleDayEntry(ch rune, key input.Key) bool {
 	default:
 		d.entry = ""
 		d.shown = "" // repaint over the prompt
-		return key == input.KeyEsc
+		return false
 	}
 }
 
@@ -354,15 +390,18 @@ func (d *door) startSlideshow() {
 	if d.state.MaxDay < 1 {
 		return
 	}
-	d.slideshow = true
-	note := fmt.Sprintf("Slideshow: a new door every %s - any key stops", *slideEvery)
+	d.de.ShowMessage("Slideshow", "",
+		fmt.Sprintf("A new day every %s. Any key stops the slideshow.", *slideEvery),
+		"", "Press any key to begin.")
+	if _, _, err := readKey(d.in, d.sess); err != nil {
+		return // the main loop handles closed input or session expiry
+	}
 	if d.state.Screen != navigation.ScreenDay {
 		d.state.Screen = navigation.ScreenDay
 		d.state.CurrentDay = 1
-		d.label = note
-		return
 	}
-	d.de.ShowLabel(note)
+	d.shown = "" // replace the intro with the starting door
+	d.slideshow = true
 }
 
 func (d *door) nextSlide() {

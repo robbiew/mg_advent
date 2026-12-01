@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -12,8 +13,10 @@ import (
 	"time"
 
 	gd "github.com/robbiew/godoors"
+	"golang.org/x/term"
 
 	"github.com/robbiew/advent/internal/art"
+	"github.com/robbiew/advent/internal/artpack"
 	"github.com/robbiew/advent/internal/display"
 	"github.com/robbiew/advent/internal/embedded"
 	"github.com/robbiew/advent/internal/input"
@@ -31,6 +34,7 @@ var (
 
 var (
 	// Command line flags
+	artPackDir   = flag.String("art-pack", "", "directory containing ADVENTyy-DIGEST.ANS and companion files")
 	localMode    = flag.Bool("local", false, "run in local UTF-8 mode")
 	debugDate    = flag.String("debug-date", "", "pretend today is this date (YYYY-MM-DD)")
 	disableDate  = flag.Bool("debug-disable-date", false, "unlock every installed year and day")
@@ -38,7 +42,8 @@ var (
 	logonMode    = flag.Bool("logon", false, "logon mode: show today's door during the December season, then exit")
 	showVersion  = flag.Bool("version", false, "show version information")
 	noIce        = flag.Bool("noice", false, "don't send the blink/iCE colour mode sequence")
-	noDetect     = flag.Bool("nodetect", false, "disable terminal size detection (use default 80x25)")
+	noDetect     = flag.Bool("nodetect", false, "disable terminal size detection (defaults to 80x25)")
+	terminalRows = flag.Int("rows", 0, "override terminal row count (0 uses detection)")
 	logFile      = flag.String("log", "", "append a detailed log to this file (default: errors only, to stderr)")
 	slideEvery   = flag.Duration("slide", 8*time.Second, "slideshow: how long each door is shown")
 )
@@ -91,9 +96,18 @@ func setupLogging(path string) (func(), error) {
 // run is the door's body. It returns the process exit code; deferred cleanup
 // (terminal restore, closing the BBS session) runs before main exits.
 func run() int {
-	artManager := art.NewManager(embedded.ArtFS, "art")
-	navigator := navigation.NewNavigator(embedded.ArtFS, "art")
-	validator := validation.NewValidator(embedded.ArtFS, "art")
+	if *terminalRows != 0 && !plausibleTermSize(80, *terminalRows) {
+		slog.Error("invalid -rows: expected 0 or a row count from 24 to 998")
+		return 1
+	}
+	artFS, err := artpack.New(embedded.ArtFS, *artPackDir)
+	if err != nil {
+		slog.Error("unable to load calendar art", "err", err)
+		return 1
+	}
+	artManager := art.NewManager(artFS, "art")
+	navigator := navigation.NewNavigator(artFS, "art")
+	validator := validation.NewValidator(artFS, "art")
 	if err := configureCalendar(navigator, *debugDate, *disableDate); err != nil {
 		slog.Error("invalid date options", "err", err)
 		return 1
@@ -129,9 +143,12 @@ func run() int {
 
 	user := getUserInfo(*localMode, doorInfo)
 	width, height := detectTerminalSize(doorInfo != nil, *noDetect)
+	if *terminalRows != 0 {
+		height = *terminalRows
+	}
 	slog.Info("session starting", "user", user.Alias, "node", user.NodeNum, "width", width, "height", height)
 
-	displayEngine := newDisplayEngine(width, height)
+	displayEngine := newDisplayEngine(width, height, artFS)
 	if err := validator.ValidateTerminalSize(width, height); err != nil {
 		slog.Warn("terminal size validation failed; continuing", "err", err)
 	}
@@ -188,7 +205,7 @@ func configureCalendar(navigator *navigation.Navigator, date string, unlockAll b
 	return nil
 }
 
-func newDisplayEngine(width, height int) *display.DisplayEngine {
+func newDisplayEngine(width, height int, artFS fs.FS) *display.DisplayEngine {
 	// BBS mode: raw CP437 bytes. Local mode: CP437 converted to UTF-8.
 	mode := display.ModeCP437Raw
 	if *localMode {
@@ -199,7 +216,7 @@ func newDisplayEngine(width, height int) *display.DisplayEngine {
 		Width:  width,
 		Height: height,
 		NoIce:  *noIce,
-	}, embedded.ArtFS)
+	}, artFS)
 }
 
 // sessionLimit caps the session at the caller's remaining BBS time. TimeLeft
@@ -248,13 +265,18 @@ func detectTerminalSize(bbsMode, noDetect bool) (width, height int) {
 	}
 	if bbsMode {
 		fmt.Fprint(gd.Output(), "\033[2J\033[H\033[12;25HDetecting Your Terminal Size...")
-	}
-	height, width = gd.GetTermSize()
-	if bbsMode {
+		// A BBS may size its PTY from a saved profile. Ask the caller first.
+		rows, cols, ok := gd.ProbeTermSize()
 		gd.ClearScreen()
+		if ok && plausibleTermSize(cols, rows) {
+			return cols, rows
+		}
+		width, height, _ = term.GetSize(int(os.Stdout.Fd()))
+	} else {
+		height, width = gd.GetTermSize()
 	}
 	if !plausibleTermSize(width, height) {
-		slog.Warn("implausible terminal size reported; using 80x25", "width", width, "height", height)
+		slog.Warn("no usable terminal size; using 80x25", "width", width, "height", height)
 		return 80, 25
 	}
 	return width, height

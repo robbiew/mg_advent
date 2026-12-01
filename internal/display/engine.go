@@ -373,6 +373,15 @@ func (de *DisplayEngine) ShowLabel(text string) {
 // with a "press any key" hint. Lines are CP437 text without escapes; long
 // ones are cut to fit the screen.
 func (de *DisplayEngine) ShowPanel(title string, lines []string) {
+	de.showBox(title, lines, " press any key ")
+}
+
+// ShowMenu draws a menu whose controls are explained in its body.
+func (de *DisplayEngine) ShowMenu(title string, lines []string) {
+	de.showBox(title, lines, "")
+}
+
+func (de *DisplayEngine) showBox(title string, lines []string, hint string) {
 	defer de.flush()
 	de.out.WriteString(Reset)
 	de.clear()
@@ -381,7 +390,6 @@ func (de *DisplayEngine) ShowPanel(title string, lines []string) {
 	const (
 		tl, tr, bl, br, h, v = "\xc9", "\xbb", "\xc8", "\xbc", "\xcd", "\xba"
 		titleL, titleR       = "\xb5 ", " \xc6"
-		hint                 = " press any key "
 	)
 	maxInner := min(de.config.Width, 80) - 3 // the box never reaches column 80
 	title = title[:min(len(title), maxInner-len(titleL)-len(titleR)-2)]
@@ -412,11 +420,17 @@ func (de *DisplayEngine) ShowPanel(title string, lines []string) {
 	row(rows+1, border+bl+strings.Repeat(h, inner-len(hint)-1)+hint+h+br+Reset)
 }
 
-// ShowMessage clears the screen and prints a one-line notice in its centre.
-func (de *DisplayEngine) ShowMessage(text string) {
+// ShowMessage clears the screen and centers a block of short text lines.
+func (de *DisplayEngine) ShowMessage(lines ...string) {
 	defer de.flush()
 	de.clear()
-	row := max(de.config.Height/2, 1)
-	col := max((de.config.Width-len(text))/2+1, 1)
-	fmt.Fprintf(de.out, Reset+Esc+"%d;%dH%s", row, col, text)
+	de.out.WriteString(Reset)
+	top := max((de.config.Height-len(lines)+1)/2, 1)
+	for i, text := range lines {
+		if text == "" {
+			continue
+		}
+		col := max((de.config.Width-len(text))/2+1, 1)
+		fmt.Fprintf(de.out, Esc+"%d;%dH%s", top+i, col, text)
+	}
 }
