@@ -250,7 +250,7 @@ func TestDoorWithNoTimeLeftReturnsToBBS(t *testing.T) {
 }
 
 // welcome2026 identifies a menu line unique to the 2026 welcome art.
-const welcome2026 = "[4] Open 2026 (Enter / Right)"
+const welcome2026 = "[ENTER] 2026 Calendar"
 
 func stripTestANSI(out []byte) []byte {
 	return regexp.MustCompile(`\x1b\[[0-?]*[ -/]*[@-~]`).ReplaceAll(out, nil)
