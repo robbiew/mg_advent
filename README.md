@@ -98,6 +98,10 @@ available, then defaults to 80x25. `-nodetect` skips the query and `-rows` is a
 manual height override. The renderer leaves the bottom-right cell empty to
 prevent automatic wrapping from scrolling the artwork.
 
+On SyncTERM/CTerm, Advent saves the current blink and iCE modes, enables
+blink for the artwork, and restores the saved modes on exit. Use `-noice`
+if the BBS handles these modes itself. See the [CTerm manual](https://syncterm.net/cterm.html).
+
 ## How the Calendar Opens
 
 - **Past seasons are open all year.** Every day of every earlier year can be

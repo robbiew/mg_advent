@@ -69,12 +69,33 @@ func TestDoorNoDetectAndDisconnect(t *testing.T) {
 		if bytes.Contains(out, []byte("\x1b[6n")) || bytes.Contains(out, []byte("\x1b[c")) {
 			t.Fatal("-nodetect sent a probe")
 		}
-		if bytes.Contains(out, []byte(display.BlinkMode)) {
-			t.Fatal("-noice changed ICE mode")
+		if bytes.Contains(out, []byte("\x1b[?33;34;35")) {
+			t.Fatal("-noice sent an iCE mode sequence")
 		}
 		if !bytes.Contains(out, []byte(display.ShowCursor)) {
 			t.Fatal("cursor was not restored")
 		}
+	}
+}
+
+func TestDoorRestoresBBSTerminalBlinkModes(t *testing.T) {
+	for _, mode := range []string{"interactive", "logon"} {
+		t.Run(mode, func(t *testing.T) {
+			args := []string{"-path", dropFile(t), "-nodetect", "-debug-date=2026-12-08"}
+			keys := "\r"
+			if mode == "logon" {
+				args = append(args, "-logon")
+				keys = ""
+			}
+			out := runDoorProcess(t, keys, args...)
+			enter := []byte("\x1b[?33;34;35s\x1b[?33;34;35l")
+			exit := []byte("\x1b[0m\x1b[?33;34;35u")
+			blink := regexp.MustCompile(`\x1b\[(?:[0-9]+;)*5(?:;[0-9]+)*m`).FindIndex(out)
+			start, end := bytes.Index(out, enter), bytes.Index(out, exit)
+			if start < 0 || blink == nil || blink[0] < start+len(enter) || end < blink[1] {
+				t.Fatal("expected CTerm mode save/reset, blinking artwork, and mode restore in order")
+			}
+		})
 	}
 }
 

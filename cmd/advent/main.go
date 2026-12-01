@@ -349,9 +349,10 @@ func prepareTerminal(displayEngine *display.DisplayEngine) {
 }
 
 func restoreTerminal(displayEngine *display.DisplayEngine) {
+	displayEngine.ResetAttributes()
+	displayEngine.RestoreBlinkMode()
 	displayEngine.ShowCursor()
 	displayEngine.ClearScreen()
-	displayEngine.ResetAttributes()
 }
 
 func displayNotYet(displayEngine *display.DisplayEngine, artManager *art.Manager, inputHandler *input.InputHandler) {
