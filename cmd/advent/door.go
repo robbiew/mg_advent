@@ -159,7 +159,7 @@ func (d *door) drawYearMenu() {
 	}
 	lines = append(lines, "", "[ and ] Previous / next calendar",
 		"[I] Info    [M] Members    [S] Slideshow",
-		"[?] Help    [Q] Back / Quit")
+		"[?] Help    [Q / Esc] Back / Quit")
 	if d.state.Screen == navigation.ScreenComeback {
 		lines = append([]string{"Come back tomorrow for the next door.", ""}, lines...)
 	}
@@ -190,6 +190,9 @@ func (d *door) countdown() string {
 
 // handleKey acts on one key and reports whether the caller is leaving.
 func (d *door) handleKey(ch rune, key input.Key) bool {
+	if key == input.KeyEsc {
+		ch, key = 'q', input.KeyUnknown
+	}
 	if d.handleDayEntry(ch, key) {
 		return false
 	}
@@ -214,7 +217,7 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 
 	onYearMenu := d.state.Screen == navigation.ScreenWelcome || d.state.Screen == navigation.ScreenComeback
 
-	if ch == 'q' || ch == 'Q' || key == input.KeyEsc {
+	if ch == 'q' || ch == 'Q' {
 		latestYear := d.state.AvailableYears[len(d.state.AvailableYears)-1]
 		switch {
 		case onYearMenu && d.state.CurrentYear == latestYear:
@@ -296,8 +299,8 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 
 // handleDayEntry collects a door number typed on a day screen and reports
 // whether it used the key. One digit 3-9, or any two digits, jump at once;
-// 1, 2 or 0 wait for a second digit or Enter. Esc cancels; any other key
-// cancels and is then handled as usual.
+// 1, 2 or 0 wait for a second digit or Enter. Other keys cancel the entry
+// and are then handled as usual.
 func (d *door) handleDayEntry(ch rune, key input.Key) bool {
 	if d.state.Screen != navigation.ScreenDay {
 		d.entry = ""
@@ -328,7 +331,7 @@ func (d *door) handleDayEntry(ch rune, key input.Key) bool {
 	default:
 		d.entry = ""
 		d.shown = "" // repaint over the prompt
-		return key == input.KeyEsc
+		return false
 	}
 }
 

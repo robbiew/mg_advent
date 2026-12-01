@@ -418,3 +418,26 @@ func TestDigestHeadingDoesNotAddDisplayRows(t *testing.T) {
 		}
 	}
 }
+
+func TestEscapeBackAndQuit(t *testing.T) {
+	logPath := filepath.Join(t.TempDir(), "door.log")
+	out := runDoorProcess(t, "m\x1b3\r1\x1b\x1bx",
+		"-local", "-nodetect", "-debug-date=2026-12-01", "-log", logPath)
+	for _, want := range []string{"[Q / Esc] Back / Quit", "Directory of C:", "Go to door: 1_"} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Errorf("session did not show %q", want)
+		}
+	}
+	if !bytes.Contains(out, artLine(t, "art/2025/01_DEC25.ANS")) {
+		t.Error("session did not reach the 2025 archive")
+	}
+
+	log, err := os.ReadFile(logPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Count(out, []byte("Mistigris Advent Calendar 2026")) != 3 ||
+		!bytes.Contains(log, []byte("user requested exit")) {
+		t.Fatal("Esc did not return from Members and the archive and then quit")
+	}
+}
