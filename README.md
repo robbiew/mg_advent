@@ -124,7 +124,7 @@ The digest must contain December 1 through 25 in order. The original
 introduction. The artwork is covered by the Mistigris Computer Art License
 included with the pack.
 
-The 2026 welcome screen adapts The Green Herring’s 2025 ANSI artwork with
+The 2026 welcome and comeback screens adapt The Green Herring’s 2025 ANSI artwork with
 updated dates and menu keys. When a pack has no custom welcome or comeback
 ANSI, the door shows a menu
 with the available seasons, the keys to browse them, and the Info and Members

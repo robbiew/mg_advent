@@ -418,7 +418,7 @@ func TestDigestYearMenusOpenHistoricalCalendar(t *testing.T) {
 			!bytes.Contains(out, archive) {
 			t.Fatalf("2026 menu did not advertise and open the 2025 archive for %q", keys)
 		}
-		if keys[0] == '\r' && (!bytes.Contains(out, []byte("Come back tomorrow")) ||
+		if keys[0] == '\r' && (!bytes.Contains(stripTestANSI(out), []byte("TOMORROW!")) ||
 			bytes.Count(stripTestANSI(out), []byte("[3] 2025")) < 2) {
 			t.Fatal("comeback menu does not list the archives")
 		}
@@ -514,5 +514,17 @@ func Test2026WelcomeArtFitsItsMenuOn24Rows(t *testing.T) {
 		if !bytes.Contains(out, []byte(want)) {
 			t.Errorf("welcome art did not show %q on a 24-row terminal", want)
 		}
+	}
+}
+
+func Test2026ComebackMenuReopensLastDayOnEnter(t *testing.T) {
+	out := stripTestANSI(runDoorProcess(t, "\r\x1b[C\ra", "-local", "-nodetect", "-rows", "24", "-debug-date=2026-12-13"))
+	for _, want := range []string{"COME BACK", "TOMORROW!", "[Q/Esc] Quit", "[?] Help", welcome2026, "[A] Credits", "[1] 2023", "[2] 2024", "[3] 2025", "[M] Members", "[S] Slideshow", "[I] Info", "2026/13_DEC26.ANS", "RANDERS"} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Errorf("comeback flow did not show %q on a 24-row terminal", want)
+		}
+	}
+	if bytes.Count(out, []byte(welcome2026)) != 2 {
+		t.Fatal("welcome and comeback should both display the 2026 menu")
 	}
 }

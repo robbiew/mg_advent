@@ -277,8 +277,11 @@ func (d *door) handleKey(ch rune, key input.Key) bool {
 	var direction navigation.Direction
 	switch key {
 	case input.KeyEnter:
-		if onYearMenu {
-			direction = navigation.DirRight // RETURN opens the calendar like arrow right
+		switch d.state.Screen {
+		case navigation.ScreenWelcome:
+			direction = navigation.DirRight // open the calendar
+		case navigation.ScreenComeback:
+			direction = navigation.DirLeft // return to the last open day
 		}
 	case input.KeyArrowRight:
 		direction = navigation.DirRight
